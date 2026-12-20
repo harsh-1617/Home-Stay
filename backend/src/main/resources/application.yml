@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: campusnest-backend
+
+server:
+  port: 8080
+
+app:
+  city-name: ${CITY_NAME:Vadodara}
+  mock-data: ${APP_MOCK_DATA:true}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

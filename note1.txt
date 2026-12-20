@@ -1,0 +1,108 @@
+PHASE 0 STEP 1 - NOTES
+======================
+
+Phase 0 Step 1 is done and verified end-to-end: backend on :8080 returns the
+config, and the frontend Vite proxy on :5173 reaches it.
+
+
+WHAT WAS CREATED
+----------------
+
+Home-Stay/
+  docker-compose.yml          # local Postgres 16 only (db/user/password: campusnest)
+  .gitignore
+  README.md
+  note1.txt
+  backend/
+    pom.xml                   # Spring Boot 3.4.5, Java 21, Web + Actuator + Test only
+    mvnw, mvnw.cmd, .mvn/wrapper/maven-wrapper.properties  # Maven Wrapper (no Maven install needed)
+    Dockerfile, .dockerignore # multi-stage build -> eclipse-temurin:21-jre, port 8080
+    src/main/java/com/campusnest/
+      CampusNestApplication.java
+      controller/ConfigController.java     # GET /api/config
+      dto/ConfigResponse.java              # record(cityName, mockData)
+    src/main/resources/application.yml     # CITY_NAME, APP_MOCK_DATA, actuator health
+    src/test/java/com/campusnest/controller/ConfigControllerTest.java
+  frontend/
+    package.json, package-lock.json, vite.config.js, vercel.json, index.html
+    eslint.config.js, .prettierrc, .gitignore
+    src/main.jsx, App.jsx
+    src/api/client.js                      # single Axios instance, baseURL '/api'
+    src/services/configService.js          # getConfig()
+    src/pages/Home.jsx                     # shows city name + "Demo data" badge
+    src/styles/variables.css, global.css   # plain CSS only
+    tests/setup.js, tests/Home.test.jsx
+
+No database tables, JPA, Flyway, security, Redis, or later-phase features were
+added. vercel.json holds the rewrite template with the <app> placeholder to
+replace once Render is set up.
+
+
+VERIFICATION RESULTS
+--------------------
+
+| Check               | Result                                                              |
+|---------------------|---------------------------------------------------------------------|
+| .\mvnw.cmd -B test  | BUILD SUCCESS - 1 test passed                                       |
+| npm test            | 3 tests passed                                                      |
+| npm run lint        | exit code 0                                                         |
+| npm run build       | built successfully                                                  |
+| Live check          | GET /api/config -> {"cityName":"Vadodara","mockData":true}          |
+|                     | /actuator/health -> {"status":"UP"}                                 |
+|                     | http://localhost:5173/api/config via proxy returns the same JSON    |
+
+
+EXACT COMMANDS TO RUN LOCALLY (Windows PowerShell)
+--------------------------------------------------
+
+Terminal 1 - backend (port 8080):
+  cd "E:\HB 6TH SEM\Project\Home-Stay\backend"
+  $env:JAVA_HOME = "C:\Program Files\Java\jdk-25"   # your JDK folder, not the javapath shim
+  .\mvnw.cmd spring-boot:run
+
+Terminal 2 - frontend (port 5173):
+  cd "E:\HB 6TH SEM\Project\Home-Stay\frontend"
+  npm install
+  npm run dev
+
+Then open http://localhost:5173 - you should see "Find your nest in Vadodara"
+and the "Demo data" badge.
+
+Optional (Postgres for later phases, not used yet):
+  cd "E:\HB 6TH SEM\Project\Home-Stay"
+  docker compose up -d
+
+Tests:
+  Backend:  cd backend  ;  .\mvnw.cmd test
+  Frontend: cd frontend ;  npm test ; npm run lint ; npm run build
+
+
+NOTES FOR YOU
+-------------
+
+- JAVA_HOME matters on your machine: your PATH's java points to a javapath shim
+  folder, which Maven rejects. Set JAVA_HOME to the real JDK directory
+  (C:\Program Files\Java\jdk-25 here) before running mvnw.cmd; this is also
+  noted in the README.
+
+- New concepts in 2-3 lines:
+  * Vite proxy: in development the browser calls http://localhost:5173/api/config;
+    Vite forwards /api/* to http://localhost:8080, so the frontend never needs
+    CORS or a backend URL.
+  * Service layer on frontend: Home.jsx calls getConfig() from
+    src/services/configService.js, which uses the single Axios instance in
+    src/api/client.js - components never call Axios directly (keeps the Phase 2
+    auth interceptor in one place).
+  * Maven Wrapper: mvnw.cmd downloads Maven 3.9.9 automatically into
+    ~/.m2/wrapper, so anyone cloning the repo can build without installing Maven.
+  * Multi-stage Dockerfile: stage 1 compiles with Maven + JDK 21, stage 2 runs
+    only the JRE + jar, keeping the Render image small.
+
+- Please review:
+  * GET /api/config currently returns exactly {cityName, mockData} as asked -
+    the "features" field from the AGENTS.md contract is intentionally left for
+    the phase that needs it.
+  * The Docker build was not run locally (Docker Desktop may not be running), so
+    test "docker build" once on your machine:
+      cd backend
+      docker build -t campusnest-backend .
