@@ -1,0 +1,4 @@
+app:
+  seed:
+    # Demo-only password for the seeded accounts. Never used in production.
+    demo-password: ${DEMO_PASSWORD:demo1234}
