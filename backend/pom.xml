@@ -91,6 +91,8 @@
                     <systemPropertyVariables>
                         <!-- Newer Docker engines reject older API versions used by docker-java. -->
                         <api.version>1.45</api.version>
+                        <!-- Byte Buddy supports Java 25 only with this flag in the current Mockito version. -->
+                        <net.bytebuddy.experimental>true</net.bytebuddy.experimental>
                     </systemPropertyVariables>
                 </configuration>
             </plugin>

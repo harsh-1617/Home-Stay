@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import ListingBrowser from '../components/ListingBrowser.jsx';
 import { getConfig } from '../services/configService.js';
 
 export default function Home() {
@@ -48,7 +49,20 @@ export default function Home() {
           Browse rooms and shared homes near your college in {config.cityName}. Compare
           verified reviews before you request a visit.
         </p>
-        {config.mockData && <span className="demo-badge">Demo data</span>}
+        <div className="hero-meta">
+          {config.mockData && <span className="demo-badge">Demo data</span>}
+          <a className="btn btn-primary" href="#browse">
+            Browse homes
+          </a>
+        </div>
+      </section>
+
+      <section id="browse" className="browse-section" aria-labelledby="browse-heading">
+        <div className="section-heading">
+          <p className="eyebrow">Browse</p>
+          <h2 id="browse-heading">Homes in {config.cityName}</h2>
+        </div>
+        <ListingBrowser />
       </section>
     </main>
   );

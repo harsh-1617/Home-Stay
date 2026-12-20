@@ -1,17 +1,23 @@
 :root {
   --color-bg: #f8fafc;
   --color-surface: #ffffff;
+  --color-surface-alt: #f1f5f9;
   --color-text: #0f172a;
   --color-muted: #475569;
+  --color-border: #e2e8f0;
   --color-primary: #2563eb;
   --color-primary-dark: #1d4ed8;
   --color-badge-bg: #fef3c7;
   --color-badge-text: #92400e;
+  --color-rating: #b45309;
   --color-error: #b91c1c;
+  --color-error-bg: #fee2e2;
   --radius: 12px;
+  --radius-sm: 8px;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2rem;
+  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.04);
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
