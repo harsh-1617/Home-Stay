@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface PhotoRepository extends JpaRepository<Photo, UUID> {
 
     List<Photo> findByProperty_IdInOrderBySortOrderAsc(Collection<UUID> propertyIds);
+
+    List<Photo> findByProperty_IdOrderBySortOrderAsc(UUID propertyId);
 }

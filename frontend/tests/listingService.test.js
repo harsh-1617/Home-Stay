@@ -3,6 +3,8 @@ import client from '../src/api/client.js';
 import {
   getAmenities,
   getColleges,
+  getListingById,
+  getListingReviews,
   getListings,
   getLocalities,
 } from '../src/services/listingService.js';
@@ -52,5 +54,17 @@ describe('listingService', () => {
     expect(client.get).toHaveBeenNthCalledWith(1, '/localities');
     expect(client.get).toHaveBeenNthCalledWith(2, '/colleges');
     expect(client.get).toHaveBeenNthCalledWith(3, '/amenities');
+  });
+
+  it('fetches listing detail and paged reviews', async () => {
+    client.get.mockResolvedValue({ data: {} });
+
+    await getListingById('property-1');
+    await getListingReviews('property-1', 2, 5);
+
+    expect(client.get).toHaveBeenNthCalledWith(1, '/listings/property-1');
+    expect(client.get).toHaveBeenNthCalledWith(2, '/listings/property-1/reviews', {
+      params: { page: 2, size: 5 },
+    });
   });
 });

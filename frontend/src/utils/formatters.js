@@ -43,3 +43,29 @@ export function formatBedsLeft(bedsLeft) {
   }
   return `${count} ${count === 1 ? 'bed' : 'beds'} left`;
 }
+
+export function formatRoomType(roomType) {
+  const labels = {
+    PRIVATE: 'Private room',
+    SHARED: 'Shared room',
+  };
+  return labels[roomType] || roomType || '';
+}
+
+const istDateFormatter = new Intl.DateTimeFormat('en-IN', {
+  timeZone: 'Asia/Kolkata',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+
+export function formatDate(value) {
+  if (!value) {
+    return '—';
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return '—';
+  }
+  return istDateFormatter.format(date);
+}

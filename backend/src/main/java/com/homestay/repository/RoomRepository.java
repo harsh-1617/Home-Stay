@@ -10,4 +10,6 @@ import java.util.UUID;
 public interface RoomRepository extends JpaRepository<Room, UUID> {
 
     List<Room> findByProperty_IdIn(Collection<UUID> propertyIds);
+
+    List<Room> findByProperty_IdOrderByMonthlyRentAscNameAsc(UUID propertyId);
 }

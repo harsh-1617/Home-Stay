@@ -3,15 +3,20 @@ package com.homestay.controller;
 import com.homestay.dto.AmenityDto;
 import com.homestay.dto.CollegeDto;
 import com.homestay.dto.ListingCardResponse;
+import com.homestay.dto.ListingDetailResponse;
+import com.homestay.dto.ListingPhotoDto;
 import com.homestay.dto.ListingQuery;
+import com.homestay.dto.ListingRoomDto;
 import com.homestay.dto.LocalityDto;
 import com.homestay.dto.PageResponse;
+import com.homestay.dto.ReviewDto;
 import com.homestay.entity.GenderPolicy;
 import com.homestay.entity.PropertyType;
 import com.homestay.entity.RoomType;
 import com.homestay.exception.GlobalExceptionHandler;
 import com.homestay.service.ListingService;
 import com.homestay.service.ReferenceDataService;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +26,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 
@@ -142,5 +149,90 @@ class ListingControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.fieldErrors.roomType").exists());
+    }
+
+    @Test
+    void returnsListingDetailWithoutOwnerContactDetails() throws Exception {
+        UUID listingId = UUID.randomUUID();
+        ListingDetailResponse detail = new ListingDetailResponse(
+                listingId,
+                "Cozy PG for girls in Akota",
+                "A quiet home near the college.",
+                "12, Akota Road, Vadodara",
+                "Akota",
+                PropertyType.PG,
+                GenderPolicy.FEMALE_ONLY,
+                "No smoking",
+                new BigDecimal("4.5"),
+                3,
+                List.of(new ListingPhotoDto(UUID.randomUUID(), "https://example.test/full.jpg",
+                        "https://example.test/thumb.jpg", "Front view", true)),
+                List.of(new ListingRoomDto(UUID.randomUUID(), "Room A", RoomType.PRIVATE,
+                        2, 1, new BigDecimal("6500.00"), new BigDecimal("13000.00"),
+                        true, true, false, LocalDate.of(2026, 1, 15), 6)),
+                List.of(new AmenityDto(UUID.randomUUID(), "wifi", "WiFi")),
+                "Priya Owner");
+
+        when(listingService.getListing(listingId)).thenReturn(detail);
+
+        mockMvc.perform(get("/api/listings/{id}", listingId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(listingId.toString()))
+                .andExpect(jsonPath("$.title").value("Cozy PG for girls in Akota"))
+                .andExpect(jsonPath("$.localityName").value("Akota"))
+                .andExpect(jsonPath("$.ownerDisplayName").value("Priya Owner"))
+                .andExpect(jsonPath("$.ownerEmail").doesNotExist())
+                .andExpect(jsonPath("$.ownerPhone").doesNotExist())
+                .andExpect(jsonPath("$.photos[0].cover").value(true))
+                .andExpect(jsonPath("$.rooms[0].name").value("Room A"))
+                .andExpect(jsonPath("$.rooms[0].monthlyRent").value(6500.00))
+                .andExpect(jsonPath("$.amenities[0].code").value("wifi"))
+                .andExpect(jsonPath("$.amenities[0].label").value("WiFi"));
+    }
+
+    @Test
+    void returnsNotFoundWhenListingIsMissingOrUnpublished() throws Exception {
+        UUID listingId = UUID.randomUUID();
+        when(listingService.getListing(listingId))
+                .thenThrow(new EntityNotFoundException("Listing not found"));
+
+        mockMvc.perform(get("/api/listings/{id}", listingId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Listing not found"));
+    }
+
+    @Test
+    void returnsPagedVisibleReviewsNewestFirstFromService() throws Exception {
+        UUID listingId = UUID.randomUUID();
+        ReviewDto review = new ReviewDto(
+                UUID.randomUUID(),
+                "Aarav Shah",
+                4,
+                5,
+                4,
+                4,
+                "Great stay",
+                "Clean room and helpful owner.",
+                "Thanks for staying with us!",
+                Instant.parse("2026-01-05T10:00:00Z"),
+                Instant.parse("2026-01-04T10:00:00Z"));
+        when(listingService.listReviews(listingId, 0, 2))
+                .thenReturn(new PageResponse<>(List.of(review), 0, 2, 3, 2));
+
+        mockMvc.perform(get("/api/listings/{id}/reviews", listingId)
+                        .param("page", "0")
+                        .param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].studentName").value("Aarav Shah"))
+                .andExpect(jsonPath("$.content[0].ratingOverall").value(4))
+                .andExpect(jsonPath("$.content[0].title").value("Great stay"))
+                .andExpect(jsonPath("$.content[0].ownerReply").value("Thanks for staying with us!"))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2));
+
+        verify(listingService).listReviews(listingId, 0, 2);
     }
 }

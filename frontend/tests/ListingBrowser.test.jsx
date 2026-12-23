@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import ListingBrowser from '../src/components/ListingBrowser.jsx';
 import { getListings, getLocalities } from '../src/services/listingService.js';
 
@@ -64,7 +65,11 @@ describe('ListingBrowser', () => {
   });
 
   it('loads listings and shows the result count', async () => {
-    render(<ListingBrowser />);
+    render(
+      <MemoryRouter>
+        <ListingBrowser />
+      </MemoryRouter>,
+    );
 
     expect(
       await screen.findByRole('heading', { name: 'Cozy PG for girls in Akota' }),
@@ -80,7 +85,11 @@ describe('ListingBrowser', () => {
   });
 
   it('applies filters and resets them', async () => {
-    render(<ListingBrowser />);
+    render(
+      <MemoryRouter>
+        <ListingBrowser />
+      </MemoryRouter>,
+    );
     await screen.findByRole('heading', { name: 'Cozy PG for girls in Akota' });
 
     fireEvent.change(screen.getByLabelText('Locality'), { target: { value: 'loc-1' } });
@@ -126,7 +135,11 @@ describe('ListingBrowser', () => {
     getListings.mockReset();
     getListings.mockResolvedValueOnce(firstPage).mockResolvedValueOnce(secondPage);
 
-    render(<ListingBrowser />);
+    render(
+      <MemoryRouter>
+        <ListingBrowser />
+      </MemoryRouter>,
+    );
     await screen.findByRole('heading', { name: 'Cozy PG for girls in Akota' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
@@ -144,7 +157,11 @@ describe('ListingBrowser', () => {
     getListings.mockReset();
     getListings.mockRejectedValueOnce(new Error('network')).mockResolvedValueOnce(firstPage);
 
-    render(<ListingBrowser />);
+    render(
+      <MemoryRouter>
+        <ListingBrowser />
+      </MemoryRouter>,
+    );
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/Could not load listings/);
 
@@ -159,7 +176,11 @@ describe('ListingBrowser', () => {
     getListings.mockReset();
     getListings.mockResolvedValueOnce(firstPage).mockResolvedValue(emptyPage);
 
-    render(<ListingBrowser />);
+    render(
+      <MemoryRouter>
+        <ListingBrowser />
+      </MemoryRouter>,
+    );
     await screen.findByRole('heading', { name: 'Cozy PG for girls in Akota' });
 
     fireEvent.change(screen.getByLabelText('Min rent'), { target: { value: '50000' } });

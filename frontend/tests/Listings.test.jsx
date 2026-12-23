@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import Listings from '../src/pages/Listings.jsx';
 import { getConfig } from '../src/services/configService.js';
 import { getListings, getLocalities } from '../src/services/listingService.js';
@@ -31,7 +32,11 @@ describe('Listings', () => {
       totalPages: 0,
     });
 
-    render(<Listings />);
+    render(
+      <MemoryRouter>
+        <Listings />
+      </MemoryRouter>,
+    );
 
     expect(
       await screen.findByRole('heading', { level: 1, name: /Browse homes in Vadodara/ }),

@@ -1,20 +1,38 @@
 package com.homestay.service;
 
+import com.homestay.dto.AmenityDto;
 import com.homestay.dto.ListingCardResponse;
+import com.homestay.dto.ListingDetailResponse;
+import com.homestay.dto.ListingPhotoDto;
 import com.homestay.dto.ListingQuery;
+import com.homestay.dto.ListingRoomDto;
 import com.homestay.dto.PageResponse;
+import com.homestay.dto.ReviewDto;
+import com.homestay.entity.Amenity;
+import com.homestay.entity.BookingRequest;
 import com.homestay.entity.GenderPolicy;
 import com.homestay.entity.Locality;
+import com.homestay.entity.Photo;
 import com.homestay.entity.Property;
 import com.homestay.entity.PropertyStatus;
 import com.homestay.entity.PropertyType;
+import com.homestay.entity.RequestStatus;
+import com.homestay.entity.RequestType;
+import com.homestay.entity.Review;
+import com.homestay.entity.ReviewStatus;
+import com.homestay.entity.Role;
 import com.homestay.entity.Room;
 import com.homestay.entity.RoomType;
 import com.homestay.entity.User;
+import com.homestay.repository.AmenityRepository;
+import com.homestay.repository.BookingRequestRepository;
 import com.homestay.repository.LocalityRepository;
+import com.homestay.repository.PhotoRepository;
 import com.homestay.repository.PropertyRepository;
+import com.homestay.repository.ReviewRepository;
 import com.homestay.repository.RoomRepository;
 import com.homestay.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -65,6 +83,18 @@ class ListingSearchTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private PhotoRepository photoRepository;
+
+    @Autowired
+    private AmenityRepository amenityRepository;
+
+    @Autowired
+    private ReviewRepository reviewRepository;
+
+    @Autowired
+    private BookingRequestRepository bookingRequestRepository;
 
     private record RoomInput(RoomType roomType, String monthlyRent) {
     }
@@ -217,6 +247,118 @@ class ListingSearchTest {
         assertNotNull(error.getReason());
     }
 
+    @Test
+    void returnsPublishedListingDetailWithCoverFirstPhotosRoomsAndAmenities() {
+        Property property = saveProperty(
+                "Detail test home",
+                "4.0",
+                2,
+                Instant.now(),
+                new RoomInput(RoomType.PRIVATE, "5000.00"),
+                new RoomInput(RoomType.SHARED, "3000.00"));
+        List<Amenity> amenities = amenityRepository.findAllByOrderByLabelAsc().stream()
+                .limit(2)
+                .toList();
+        property.getAmenities().addAll(amenities);
+        propertyRepository.saveAndFlush(property);
+
+        savePhoto(property, "photo-sort-0", "First by sort order", 0, false);
+        Photo cover = savePhoto(property, "photo-cover", "Cover photo", 2, true);
+        savePhoto(property, "photo-sort-1", "Second by sort order", 1, false);
+
+        ListingDetailResponse detail = listingService.getListing(property.getId());
+
+        assertEquals(property.getId(), detail.id());
+        assertEquals("Detail test home", detail.title());
+        assertEquals("A test property for listing search.", detail.description());
+        assertEquals("1, Test Road, Vadodara", detail.addressLine());
+        assertEquals("Akota", detail.localityName());
+        assertEquals(PropertyType.FLAT, detail.propertyType());
+        assertEquals(GenderPolicy.ANY, detail.genderPolicy());
+        assertEquals("Test rules", detail.rules());
+        assertEquals(new BigDecimal("4.0"), detail.avgRating());
+        assertEquals(2, detail.reviewCount());
+        assertEquals("Rakesh Patel", detail.ownerDisplayName());
+
+        assertEquals(2, detail.rooms().size());
+        ListingRoomDto cheapestRoom = detail.rooms().get(0);
+        assertEquals(RoomType.SHARED, cheapestRoom.roomType());
+        assertEquals(new BigDecimal("3000.00"), cheapestRoom.monthlyRent());
+        assertEquals(new BigDecimal("6000.00"), cheapestRoom.deposit());
+        assertEquals(1, cheapestRoom.bedsTotal());
+        assertEquals(1, cheapestRoom.bedsAvailable());
+        assertTrue(cheapestRoom.furnished());
+        assertEquals(6, cheapestRoom.minStayMonths());
+
+        assertEquals(2, detail.amenities().size());
+        List<String> amenityLabels = detail.amenities().stream()
+                .map(AmenityDto::label)
+                .toList();
+        assertEquals(amenities.stream().map(Amenity::getLabel).sorted().toList(), amenityLabels);
+
+        assertEquals(3, detail.photos().size());
+        ListingPhotoDto firstPhoto = detail.photos().get(0);
+        assertTrue(firstPhoto.cover());
+        assertEquals(cover.getId(), firstPhoto.id());
+        assertEquals("photo-cover", firstPhoto.url());
+        assertEquals(List.of("photo-sort-0", "photo-sort-1"),
+                detail.photos().stream().skip(1).map(ListingPhotoDto::url).toList());
+    }
+
+    @Test
+    void rejectsUnknownAndUnpublishedListingsWithNotFound() {
+        assertThrows(EntityNotFoundException.class,
+                () -> listingService.getListing(UUID.randomUUID()));
+
+        Property draft = saveProperty("Draft detail home", "0.0", 0, Instant.now(),
+                new RoomInput(RoomType.PRIVATE, "3500.00"));
+        draft.setStatus(PropertyStatus.DRAFT);
+        propertyRepository.saveAndFlush(draft);
+
+        assertThrows(EntityNotFoundException.class,
+                () -> listingService.getListing(draft.getId()));
+        assertThrows(EntityNotFoundException.class,
+                () -> listingService.listReviews(draft.getId(), 0, 10));
+    }
+
+    @Test
+    void returnsPagedVisibleReviewsNewestFirst() {
+        Property property = saveProperty("Reviewed test home", "4.0", 3, Instant.now(),
+                new RoomInput(RoomType.PRIVATE, "4500.00"));
+        Room room = roomRepository.findByProperty_IdOrderByMonthlyRentAscNameAsc(property.getId())
+                .get(0);
+        Instant now = Instant.now();
+
+        saveReview(property, room, saveStudent("reviewer1@test.com", "Reviewer One"),
+                "Oldest", now.minusSeconds(3600), ReviewStatus.VISIBLE);
+        saveReview(property, room, saveStudent("reviewer2@test.com", "Reviewer Two"),
+                "Hidden newest", now, ReviewStatus.HIDDEN);
+        saveReview(property, room, saveStudent("reviewer3@test.com", "Reviewer Three"),
+                "Newest visible", now.minusSeconds(600), ReviewStatus.VISIBLE);
+        saveReview(property, room, saveStudent("reviewer4@test.com", "Reviewer Four"),
+                "Middle visible", now.minusSeconds(1800), ReviewStatus.VISIBLE);
+
+        PageResponse<ReviewDto> firstPage = listingService.listReviews(property.getId(), 0, 2);
+
+        assertEquals(3, firstPage.totalElements());
+        assertEquals(0, firstPage.page());
+        assertEquals(2, firstPage.size());
+        assertEquals(2, firstPage.totalPages());
+        assertEquals(2, firstPage.content().size());
+        assertEquals(List.of("Newest visible", "Middle visible"),
+                firstPage.content().stream().map(ReviewDto::title).toList());
+        assertEquals("Reviewer Three", firstPage.content().get(0).studentName());
+        assertEquals(4, firstPage.content().get(0).ratingOverall());
+        assertEquals(4, firstPage.content().get(0).ratingCleanliness());
+        assertEquals(4, firstPage.content().get(0).ratingSafety());
+        assertEquals(4, firstPage.content().get(0).ratingValue());
+        assertNotNull(firstPage.content().get(0).createdAt());
+
+        PageResponse<ReviewDto> secondPage = listingService.listReviews(property.getId(), 1, 2);
+        assertEquals(1, secondPage.content().size());
+        assertEquals("Oldest", secondPage.content().get(0).title());
+    }
+
     private PageResponse<ListingCardResponse> search(
             UUID locality,
             String minRent,
@@ -287,5 +429,60 @@ class ListingSearchTest {
             roomRepository.save(room);
         }
         return saved;
+    }
+
+    private Photo savePhoto(Property property,
+                            String path,
+                            String caption,
+                            int sortOrder,
+                            boolean cover) {
+        Photo photo = new Photo();
+        photo.setProperty(property);
+        photo.setStoragePath(path);
+        photo.setThumbPath(path + "-thumb");
+        photo.setCaption(caption);
+        photo.setSortOrder(sortOrder);
+        photo.setCover(cover);
+        return photoRepository.saveAndFlush(photo);
+    }
+
+    private User saveStudent(String email, String fullName) {
+        User student = new User();
+        student.setEmail(email);
+        student.setPasswordHash("test-password-hash");
+        student.setRole(Role.STUDENT);
+        student.setFullName(fullName);
+        student.setPhone("9999999999");
+        return userRepository.saveAndFlush(student);
+    }
+
+    private Review saveReview(Property property,
+                              Room room,
+                              User student,
+                              String title,
+                              Instant createdAt,
+                              ReviewStatus status) {
+        BookingRequest request = new BookingRequest();
+        request.setStudent(student);
+        request.setRoom(room);
+        request.setType(RequestType.VISIT);
+        request.setStatus(RequestStatus.ACCEPTED);
+        request.setMoveInDate(LocalDate.now());
+        request.setDurationMonths(6);
+        BookingRequest savedRequest = bookingRequestRepository.saveAndFlush(request);
+
+        Review review = new Review();
+        review.setProperty(property);
+        review.setStudent(student);
+        review.setBookingRequest(savedRequest);
+        review.setRatingOverall(4);
+        review.setRatingCleanliness(4);
+        review.setRatingSafety(4);
+        review.setRatingValue(4);
+        review.setTitle(title);
+        review.setBody("Body for " + title);
+        review.setStatus(status);
+        review.setCreatedAt(createdAt);
+        return reviewRepository.saveAndFlush(review);
     }
 }

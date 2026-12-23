@@ -1,5 +1,6 @@
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import Home from './pages/Home.jsx';
+import ListingDetail from './pages/ListingDetail.jsx';
 import Listings from './pages/Listings.jsx';
 
 function NotFound() {
@@ -32,6 +33,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/listings" element={<Listings />} />
+        <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

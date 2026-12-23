@@ -13,6 +13,18 @@ export async function getListings(params = {}) {
   return data;
 }
 
+export async function getListingById(id) {
+  const { data } = await client.get(`/listings/${encodeURIComponent(id)}`);
+  return data;
+}
+
+export async function getListingReviews(id, page = 0, size = 10) {
+  const { data } = await client.get(`/listings/${encodeURIComponent(id)}/reviews`, {
+    params: { page, size },
+  });
+  return data;
+}
+
 export async function getLocalities() {
   const { data } = await client.get('/localities');
   return data;
