@@ -9,7 +9,7 @@ WHAT WAS CREATED
 ----------------
 
 Home-Stay/
-  docker-compose.yml          # local Postgres 16 only (db/user/password: campusnest)
+  docker-compose.yml          # local Postgres 16 only (db/user/password: homestay)
   .gitignore
   README.md
   note1.txt
@@ -17,12 +17,12 @@ Home-Stay/
     pom.xml                   # Spring Boot 3.4.5, Java 21, Web + Actuator + Test only
     mvnw, mvnw.cmd, .mvn/wrapper/maven-wrapper.properties  # Maven Wrapper (no Maven install needed)
     Dockerfile, .dockerignore # multi-stage build -> eclipse-temurin:21-jre, port 8080
-    src/main/java/com/campusnest/
-      CampusNestApplication.java
+    src/main/java/com/homestay/
+      HomeStayApplication.java
       controller/ConfigController.java     # GET /api/config
       dto/ConfigResponse.java              # record(cityName, mockData)
     src/main/resources/application.yml     # CITY_NAME, APP_MOCK_DATA, actuator health
-    src/test/java/com/campusnest/controller/ConfigControllerTest.java
+    src/test/java/com/homestay/controller/ConfigControllerTest.java
   frontend/
     package.json, package-lock.json, vite.config.js, vercel.json, index.html
     eslint.config.js, .prettierrc, .gitignore
@@ -105,4 +105,4 @@ NOTES FOR YOU
   * The Docker build was not run locally (Docker Desktop may not be running), so
     test "docker build" once on your machine:
       cd backend
-      docker build -t campusnest-backend .
+      docker build -t homestay-backend .

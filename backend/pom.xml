@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.campusnest</groupId>
-    <artifactId>campusnest-backend</artifactId>
+    <groupId>com.homestay</groupId>
+    <artifactId>homestay-backend</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>campusnest-backend</name>
-    <description>CampusNest backend</description>
+    <name>homestay-backend</name>
+    <description>Home Stay backend</description>
 
     <properties>
         <java.version>21</java.version>

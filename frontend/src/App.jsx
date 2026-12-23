@@ -20,7 +20,7 @@ export default function App() {
       <header className="site-header">
         <div className="site-header-inner">
           <Link className="brand" to="/">
-            CampusNest
+            Home Stay
           </Link>
           <nav className="site-nav" aria-label="Main navigation">
             <Link to="/">Home</Link>

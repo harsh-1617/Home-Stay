@@ -1,11 +1,11 @@
 spring:
   application:
-    name: campusnest-backend
+    name: homestay-backend
 
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/campusnest}
-    username: ${DB_USERNAME:campusnest}
-    password: ${DB_PASSWORD:campusnest}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/homestay}
+    username: ${DB_USERNAME:homestay}
+    password: ${DB_PASSWORD:homestay}
 
   jpa:
     hibernate:

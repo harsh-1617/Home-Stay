@@ -1,4 +1,4 @@
-# CampusNest: Agent Handoff
+# Home Stay: Agent Handoff
 
 Single source of truth for the coding agent. Read fully before writing code.
 
@@ -61,7 +61,7 @@ Local dev: Vite proxy `/api` -> `http://localhost:8080`. This keeps the refresh-
 ## 5. Repo layout
 
 ```
-campusnest/
+homestay/
   .github/workflows/ci.yml
   docker-compose.yml                 # local Postgres (+ Redis from Phase 7)
   frontend/
@@ -84,8 +84,8 @@ campusnest/
     tests/
   backend/
     pom.xml, Dockerfile
-    src/main/java/com/campusnest/
-      CampusNestApplication.java
+    src/main/java/com/homestay/
+      HomeStayApplication.java
       config/     SecurityConfig, FeatureFlags, OpenApiConfig   (Phase 7) RedisConfig
       security/   JwtService, JwtAuthFilter
       controller/ Auth, Listing, Property, Photo, Request, Review, Favorite, Report, Admin, Config

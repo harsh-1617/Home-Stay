@@ -1,6 +1,6 @@
-# CampusNest
+# Home Stay
 
-CampusNest helps students find rooms and shared homes in one city (Vadodara).
+Home Stay helps students find rooms and shared homes in one city (Vadodara).
 Students browse listings, read verified reviews and send visit or booking
 requests. Owners list homes; admins approve owners and listings.
 
@@ -23,5 +23,5 @@ are in place:
   Home and `/listings` show the "Demo data" badge when `mockData` is true and let
   students filter/sort/paginate seeded homes through `FilterBar`, `ListingCard`
   and `ListingBrowser`. Calls go through `src/services/*.js`.
-- `docker-compose.yml` — local Postgres 16 (`campusnest` / `campusnest`) exposed on
+- `docker-compose.yml` — local Postgres 16 (`homestay` / `homestay`) exposed on
   host port **5433** so it does not clash with a PostgreSQL installed on 5432.
