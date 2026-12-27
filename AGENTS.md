@@ -178,6 +178,16 @@ Propose any change before deviating. All under `/api`. Errors use one JSON shape
 
 ## 8. Behaviour specs
 
+### Production Security Hardening
+
+- **Passwords & emails:** Enforce `@Size(min = 8)` on signup passwords. Normalize all emails with `trim().toLowerCase(Locale.ROOT)` before uniqueness checks, registration, and login.
+- **Refresh token reuse detection:** If an already-revoked refresh token is presented to `/auth/refresh`, immediately revoke all active refresh tokens for that `user_id` and return `401`. Periodically delete expired rows from `refresh_tokens`.
+- **Cookie / CSRF defense-in-depth:** Keep `Secure=true` strictly enforced in `prod`. On `/auth/refresh` and `/auth/logout`, validate that the `Origin` (or `Referer`) header matches `FRONTEND_URL` in addition to `SameSite=Strict; Path=/api/auth`.
+- **File upload validation (Phase 3):** Verify actual file contents (e.g., `ImageIO.read` / magic bytes), never rely solely on file extensions or client `Content-Type`. Store uploaded objects under random UUID filenames (never original client filenames). Apply the same checks to `/owner/verification` documents and store them in a **private** Supabase bucket.
+- **Security headers & Swagger in `prod`:** Keep Spring Security default headers active (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, HSTS). Set `springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false` in `application-prod.yml`.
+- **Actuator & error hygiene in `prod`:** Expose only `health` (`management.endpoints.web.exposure.include=health`) with `show-details=never`. Keep `server.error.include-stacktrace=never` and return only the uniform JSON error shape from `GlobalExceptionHandler`.
+- **Production cutover checklist (for real users):** Run `SPRING_PROFILES_ACTIVE=prod` (without `seed`), set `APP_MOCK_DATA=false`, configure a random `JWT_SECRET` (32+ chars), remove demo accounts/data, and create the real admin account with a strong password (never `admin@demo.com`).
+
 ### Auth (JWT, Phase 2)
 - BCrypt passwords. ADMIN is created only by seed/DB.
 - **Access token:** JWT (HS256, `JWT_SECRET` at least 32 chars), 15 min, claims `sub` = userId and `role`. Returned in JSON. The frontend keeps it **in memory only** (never localStorage) and sends `Authorization: Bearer`.
