@@ -2,3 +2,10 @@ app:
   seed:
     # Demo-only password for the seeded accounts. Never used in production.
     demo-password: ${DEMO_PASSWORD:demo1234}
+  auth:
+    # Local Vite/dev runs over plain HTTP, so the refresh cookie cannot be Secure here.
+    cookie-secure: false
+
+jwt:
+  # Local development only. Production must set JWT_SECRET (32+ characters).
+  secret: ${JWT_SECRET:dev-only-homestay-jwt-secret-change-me-32chars}

@@ -22,10 +22,26 @@ spring:
 
 server:
   port: 8080
+  error:
+    include-stacktrace: never
 
 app:
   city-name: ${CITY_NAME:Vadodara}
   mock-data: ${APP_MOCK_DATA:true}
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  auth:
+    cookie-secure: ${COOKIE_SECURE:true}
+
+jwt:
+  secret: ${JWT_SECRET:}
+  access-minutes: ${JWT_ACCESS_MINUTES:15}
+  refresh-days: ${JWT_REFRESH_DAYS:7}
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
 
 management:
   endpoints:
