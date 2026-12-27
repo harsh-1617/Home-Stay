@@ -31,3 +31,8 @@ export async function me() {
   const { data } = await client.get('/auth/me');
   return data;
 }
+
+export async function updateProfile(payload) {
+  const { data } = await client.patch('/auth/me', payload);
+  return data;
+}

@@ -3,6 +3,7 @@ package com.homestay.controller;
 import com.homestay.dto.AuthResponse;
 import com.homestay.dto.LoginRequest;
 import com.homestay.dto.SignupRequest;
+import com.homestay.dto.UpdateProfileRequest;
 import com.homestay.dto.UserDto;
 import com.homestay.security.AuthUser;
 import com.homestay.service.AuthService;
@@ -14,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -68,10 +70,20 @@ public class AuthController {
 
     @GetMapping("/me")
     public UserDto me(@AuthenticationPrincipal AuthUser user) {
+        return authService.me(requireUser(user).id());
+    }
+
+    @PatchMapping("/me")
+    public UserDto updateMe(@AuthenticationPrincipal AuthUser user,
+                            @Valid @RequestBody UpdateProfileRequest request) {
+        return authService.updateProfile(requireUser(user).id(), request);
+    }
+
+    private AuthUser requireUser(AuthUser user) {
         if (user == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized");
         }
-        return authService.me(user.id());
+        return user;
     }
 
     private String requiredRefreshCookie(HttpServletRequest request) {

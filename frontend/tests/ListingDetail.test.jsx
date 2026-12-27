@@ -1,13 +1,35 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import ListingDetail from '../src/pages/ListingDetail.jsx';
+import { useAuth } from '../src/context/AuthContext.jsx';
+import {
+  getFavorites,
+  removeFavorite,
+  saveFavorite,
+} from '../src/services/favoriteService.js';
 import { getListingById, getListingReviews } from '../src/services/listingService.js';
 
 vi.mock('../src/services/listingService.js', () => ({
   getListingById: vi.fn(),
   getListingReviews: vi.fn(),
 }));
+
+vi.mock('../src/services/favoriteService.js', () => ({
+  getFavorites: vi.fn(),
+  saveFavorite: vi.fn(),
+  removeFavorite: vi.fn(),
+}));
+
+vi.mock('../src/context/AuthContext.jsx', () => ({
+  useAuth: vi.fn(),
+}));
+
+function LoginProbe() {
+  const location = useLocation();
+  const from = location.state?.from;
+  return <div>Login from={from ? `${from.pathname}${from.search || ''}` : 'none'}</div>;
+}
 
 const detail = {
   id: 'property-1',
@@ -99,11 +121,12 @@ const firstReviewsPage = {
   totalPages: 2,
 };
 
-function renderPage() {
+function renderPage(entry = '/listings/property-1') {
   return render(
-    <MemoryRouter initialEntries={['/listings/property-1']}>
+    <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/listings/:id" element={<ListingDetail />} />
+        <Route path="/login" element={<LoginProbe />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -113,8 +136,16 @@ describe('ListingDetail', () => {
   beforeEach(() => {
     getListingById.mockReset();
     getListingReviews.mockReset();
+    getFavorites.mockReset();
+    saveFavorite.mockReset();
+    removeFavorite.mockReset();
+    useAuth.mockReset();
     getListingById.mockResolvedValue(detail);
     getListingReviews.mockResolvedValue(reviewsPage);
+    getFavorites.mockResolvedValue([]);
+    saveFavorite.mockResolvedValue();
+    removeFavorite.mockResolvedValue();
+    useAuth.mockReturnValue({ user: null, loading: false });
   });
 
   it('loads and renders the listing detail, rooms, amenities and reviews', async () => {
@@ -204,5 +235,73 @@ describe('ListingDetail', () => {
       await screen.findByRole('heading', { name: 'Second page review' }),
     ).toBeInTheDocument();
     expect(getListingReviews).toHaveBeenLastCalledWith('property-1', 1, 5);
+  });
+
+  it('redirects guests to login with the return path when clicking Save', async () => {
+    renderPage();
+
+    const saveButton = await screen.findByRole('button', { name: 'Save' });
+    expect(saveButton).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(saveButton);
+
+    expect(screen.getByText('Login from=/listings/property-1')).toBeInTheDocument();
+    expect(saveFavorite).not.toHaveBeenCalled();
+    expect(getFavorites).not.toHaveBeenCalled();
+  });
+
+  it('loads saved state for students and toggles save and unsave', async () => {
+    useAuth.mockReturnValue({ user: { role: 'STUDENT', fullName: 'Aarav' }, loading: false });
+    getFavorites.mockResolvedValue([{ id: 'property-1' }]);
+
+    renderPage();
+
+    const savedButton = await screen.findByRole('button', { name: 'Saved' });
+    expect(savedButton).toHaveAttribute('aria-pressed', 'true');
+    expect(getFavorites).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(savedButton);
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled(),
+    );
+    expect(removeFavorite).toHaveBeenCalledWith('property-1');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Saved' })).toBeEnabled(),
+    );
+    expect(saveFavorite).toHaveBeenCalledWith('property-1');
+  });
+
+  it('reverts the optimistic save and shows an error when the API fails', async () => {
+    useAuth.mockReturnValue({ user: { role: 'STUDENT', fullName: 'Aarav' }, loading: false });
+    saveFavorite.mockRejectedValue(new Error('network'));
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not update saved homes. Please try again.',
+    );
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('hides the save button from owners and admins', async () => {
+    useAuth.mockReturnValue({ user: { role: 'OWNER', fullName: 'Rakesh' }, loading: false });
+
+    const { unmount } = renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'Cozy PG for girls in Akota' });
+
+    expect(screen.queryByRole('button', { name: /Save/ })).not.toBeInTheDocument();
+    expect(getFavorites).not.toHaveBeenCalled();
+
+    unmount();
+    useAuth.mockReturnValue({ user: { role: 'ADMIN', fullName: 'Admin' }, loading: false });
+    renderPage();
+    await screen.findByRole('heading', { level: 1, name: 'Cozy PG for girls in Akota' });
+    expect(screen.queryByRole('button', { name: /Save/ })).not.toBeInTheDocument();
   });
 });

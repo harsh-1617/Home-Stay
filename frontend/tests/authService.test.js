@@ -4,12 +4,13 @@ import client, {
   refreshAccessToken,
   setAccessToken,
 } from '../src/api/client.js';
-import { login, logout, me, refresh, signup } from '../src/services/authService.js';
+import { login, logout, me, refresh, signup, updateProfile } from '../src/services/authService.js';
 
 vi.mock('../src/api/client.js', () => ({
   default: {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
   },
   clearAccessToken: vi.fn(),
   refreshAccessToken: vi.fn(),
@@ -68,6 +69,16 @@ describe('authService', () => {
 
     expect(client.get).toHaveBeenCalledWith('/auth/me');
     expect(result).toEqual({ email: 'student@example.com' });
+  });
+
+  it('updateProfile patches the allowed fields on /auth/me', async () => {
+    const payload = { fullName: 'Aarav Shah', phone: '9000000000', collegeName: null };
+    client.patch.mockResolvedValue({ data: { email: 'student@example.com', ...payload } });
+
+    const result = await updateProfile(payload);
+
+    expect(client.patch).toHaveBeenCalledWith('/auth/me', payload);
+    expect(result).toEqual({ email: 'student@example.com', ...payload });
   });
 
   it('logout posts to /auth/logout and clears the token even on failure', async () => {

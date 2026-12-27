@@ -9,10 +9,11 @@ vi.mock('../src/services/authService.js', () => ({
   login: vi.fn(),
   signup: vi.fn(),
   logout: vi.fn(),
+  updateProfile: vi.fn(),
 }));
 
 function Consumer() {
-  const { user, accessToken, loading, login, signup, logout } = useAuth();
+  const { user, accessToken, loading, login, signup, logout, updateProfile } = useAuth();
 
   return (
     <div>
@@ -36,6 +37,14 @@ function Consumer() {
       </button>
       <button type="button" onClick={() => logout()}>
         logout
+      </button>
+      <button
+        type="button"
+        onClick={() =>
+          updateProfile({ fullName: 'Updated Name', phone: '9000000000', collegeName: null })
+        }
+      >
+        update-profile
       </button>
     </div>
   );
@@ -138,5 +147,23 @@ describe('AuthContext', () => {
       window.dispatchEvent(new Event('auth:expired'));
     });
     expect(screen.getByTestId('user')).toHaveTextContent('guest');
+  });
+
+  it('updates the stored user after a profile change', async () => {
+    authService.refresh.mockResolvedValue({ accessToken: 'token-1' });
+    authService.me.mockResolvedValue({ email: 'student@example.com' });
+    authService.updateProfile.mockResolvedValue({ email: 'new@example.com' });
+
+    renderProvider();
+    expect(await screen.findByText('student@example.com')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'update-profile' }));
+
+    expect(await screen.findByText('new@example.com')).toBeInTheDocument();
+    expect(authService.updateProfile).toHaveBeenCalledWith({
+      fullName: 'Updated Name',
+      phone: '9000000000',
+      collegeName: null,
+    });
   });
 });

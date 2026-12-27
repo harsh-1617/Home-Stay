@@ -1,12 +1,13 @@
-import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
-import Account from './pages/Account.jsx';
 import Home from './pages/Home.jsx';
 import ListingDetail from './pages/ListingDetail.jsx';
 import Listings from './pages/Listings.jsx';
 import Login from './pages/Login.jsx';
+import Profile from './pages/Profile.jsx';
+import Saved from './pages/Saved.jsx';
 import Signup from './pages/Signup.jsx';
 
 function NotFound() {
@@ -34,7 +35,11 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Signup />} />
           <Route element={<ProtectedRoute />}>
-            <Route path="/account" element={<Account />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/account" element={<Navigate to="/profile" replace />} />
+          </Route>
+          <Route element={<ProtectedRoute roles={['STUDENT']} />}>
+            <Route path="/saved" element={<Saved />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

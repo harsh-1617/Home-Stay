@@ -67,25 +67,32 @@ public class ListingService {
         Pageable pageable = PageRequest.of(query.page(), query.size());
         Page<Property> page = propertyRepository.findAll(ListingSpecifications.matching(query), pageable);
 
-        List<UUID> ids = page.getContent().stream().map(Property::getId).toList();
-        if (ids.isEmpty()) {
-            return PageResponse.of(List.of(), page);
+        return PageResponse.of(toCards(page.getContent()), page);
+    }
+
+    /**
+     * Maps properties to cards in one batch (rooms and photos fetched once).
+     * Reused by search results and saved homes.
+     */
+    @Transactional(readOnly = true)
+    public List<ListingCardResponse> toCards(List<Property> properties) {
+        if (properties.isEmpty()) {
+            return List.of();
         }
 
+        List<UUID> ids = properties.stream().map(Property::getId).toList();
         Map<UUID, List<Room>> roomsByProperty = roomRepository.findByProperty_IdIn(ids).stream()
                 .collect(Collectors.groupingBy(room -> room.getProperty().getId()));
         Map<UUID, List<Photo>> photosByProperty = photoRepository
                 .findByProperty_IdInOrderBySortOrderAsc(ids).stream()
                 .collect(Collectors.groupingBy(photo -> photo.getProperty().getId()));
 
-        List<ListingCardResponse> cards = page.getContent().stream()
+        return properties.stream()
                 .map(property -> toCard(
                         property,
                         roomsByProperty.getOrDefault(property.getId(), List.of()),
                         photosByProperty.getOrDefault(property.getId(), List.of())))
                 .toList();
-
-        return PageResponse.of(cards, page);
     }
 
     @Transactional(readOnly = true)

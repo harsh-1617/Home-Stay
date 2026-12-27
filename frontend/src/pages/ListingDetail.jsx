@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PhotoGallery from '../components/PhotoGallery.jsx';
 import RatingStars from '../components/RatingStars.jsx';
 import ReviewList from '../components/ReviewList.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
+import {
+  getFavorites,
+  removeFavorite,
+  saveFavorite,
+} from '../services/favoriteService.js';
 import { getListingById, getListingReviews } from '../services/listingService.js';
 import {
   formatDate,
@@ -16,11 +22,18 @@ const REVIEW_PAGE_SIZE = 5;
 
 export default function ListingDetail() {
   const { id } = useParams();
+  const { user, loading: authLoading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notFound, setNotFound] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+
+  const [saved, setSaved] = useState(false);
+  const [favoritePending, setFavoritePending] = useState(false);
+  const [favoriteError, setFavoriteError] = useState('');
 
   const [reviewsPage, setReviewsPage] = useState(null);
   const [reviewPage, setReviewPage] = useState(0);
@@ -81,6 +94,54 @@ export default function ListingDetail() {
       active = false;
     };
   }, [id, reviewPage, reviewsReloadKey, notFound]);
+
+  useEffect(() => {
+    if (authLoading || !user || user.role !== 'STUDENT') {
+      setSaved(false);
+      setFavoriteError('');
+      return undefined;
+    }
+
+    let active = true;
+    getFavorites()
+      .then((items) => {
+        if (!active) return;
+        const list = Array.isArray(items) ? items : [];
+        setSaved(list.some((item) => item.id === id));
+      })
+      .catch(() => {
+        if (active) setSaved(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user, id]);
+
+  async function handleToggleSaved() {
+    if (!user) {
+      navigate('/login', { state: { from: location } });
+      return;
+    }
+    if (user.role !== 'STUDENT' || favoritePending) return;
+
+    const next = !saved;
+    setSaved(next);
+    setFavoritePending(true);
+    setFavoriteError('');
+    try {
+      if (next) {
+        await saveFavorite(id);
+      } else {
+        await removeFavorite(id);
+      }
+    } catch {
+      setSaved(!next);
+      setFavoriteError('Could not update saved homes. Please try again.');
+    } finally {
+      setFavoritePending(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -190,6 +251,25 @@ export default function ListingDetail() {
             <p className="eyebrow">Listed by</p>
             <p className="owner-name">{listing.ownerDisplayName || 'Home Stay owner'}</p>
           </section>
+
+          {!authLoading && (!user || user.role === 'STUDENT') && (
+            <div className="save-panel">
+              <button
+                type="button"
+                className={saved ? 'btn btn-primary save-button' : 'btn btn-secondary save-button'}
+                aria-pressed={saved}
+                disabled={favoritePending}
+                onClick={handleToggleSaved}
+              >
+                {saved ? 'Saved' : 'Save'}
+              </button>
+              {favoriteError && (
+                <p className="error" role="alert">
+                  {favoriteError}
+                </p>
+              )}
+            </div>
+          )}
         </aside>
       </div>
 

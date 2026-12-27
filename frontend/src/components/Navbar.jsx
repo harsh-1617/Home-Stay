@@ -21,7 +21,8 @@ export default function Navbar() {
           <Link to="/listings">Browse homes</Link>
           {!loading && user && (
             <>
-              <Link to="/account">Account</Link>
+              {user.role === 'STUDENT' && <Link to="/saved">Saved</Link>}
+              <Link to="/profile">Profile</Link>
               <span className="nav-user">{user.fullName}</span>
               <button type="button" className="btn btn-secondary btn-small" onClick={handleLogout}>
                 Log out

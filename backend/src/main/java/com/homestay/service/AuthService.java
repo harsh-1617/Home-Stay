@@ -2,6 +2,7 @@ package com.homestay.service;
 
 import com.homestay.dto.LoginRequest;
 import com.homestay.dto.SignupRequest;
+import com.homestay.dto.UpdateProfileRequest;
 import com.homestay.dto.UserDto;
 import com.homestay.entity.Role;
 import com.homestay.entity.User;
@@ -95,6 +96,16 @@ public class AuthService {
         return userRepository.findById(userId)
                 .map(this::toDto)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized"));
+    }
+
+    @Transactional
+    public UserDto updateProfile(UUID userId, UpdateProfileRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Unauthorized"));
+        user.setFullName(request.fullName().trim());
+        user.setPhone(request.phone().trim());
+        user.setCollegeName(normalizeOptional(request.collegeName()));
+        return toDto(userRepository.saveAndFlush(user));
     }
 
     private ResponseStatusException invalidCredentials() {

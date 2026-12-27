@@ -2,6 +2,7 @@ package com.homestay.service;
 
 import com.homestay.dto.LoginRequest;
 import com.homestay.dto.SignupRequest;
+import com.homestay.dto.UpdateProfileRequest;
 import com.homestay.dto.UserDto;
 import com.homestay.entity.Role;
 import com.homestay.entity.User;
@@ -22,7 +23,9 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -180,6 +183,38 @@ class AuthServiceTest {
         assertEquals("Navrachana University", dto.collegeName());
         assertFalse(dto.ownerVerified());
         assertEquals(HttpStatus.UNAUTHORIZED, missing.getStatusCode());
+    }
+
+    @Test
+    void updateProfileTrimsAllowedFieldsAndKeepsProtectedFieldsUnchanged() {
+        User user = user(Role.OWNER, "hashed");
+        user.setOwnerVerified(true);
+        when(userRepository.findById(user.getId())).thenReturn(Optional.of(user));
+        when(userRepository.saveAndFlush(user)).thenReturn(user);
+
+        UserDto dto = authService.updateProfile(user.getId(),
+                new UpdateProfileRequest("  New Name ", " 9000000000 ", "   "));
+
+        assertEquals("New Name", user.getFullName());
+        assertEquals("9000000000", user.getPhone());
+        assertNull(user.getCollegeName());
+        assertEquals("owner@example.com", dto.email());
+        assertEquals(Role.OWNER, dto.role());
+        assertEquals("hashed", user.getPasswordHash());
+        assertTrue(dto.ownerVerified());
+    }
+
+    @Test
+    void updateProfileRejectsMissingUserWith401() {
+        UUID missingId = UUID.randomUUID();
+        when(userRepository.findById(missingId)).thenReturn(Optional.empty());
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> authService.updateProfile(missingId,
+                        new UpdateProfileRequest("New Name", "9000000000", null)));
+
+        assertEquals(HttpStatus.UNAUTHORIZED, error.getStatusCode());
+        verify(userRepository, never()).saveAndFlush(any());
     }
 
     private User user(Role role, String passwordHash) {
